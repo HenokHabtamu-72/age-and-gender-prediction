@@ -23,6 +23,6 @@ AGE_MAX = 116
 GENDER_LABELS = {0: 'male', 1: 'female'}
 
 
-def resolve_project_path(path_like: str | Path) -> Path:   # check whether the path starts from the root of the system
+def resolve_project_path(path_like: str | Path) -> Path:
     path = Path(path_like)
-    return path if path.is_absolute() else PROJECT_ROOT / path  
+    return path if path.is_absolute() else PROJECT_ROOT / path
