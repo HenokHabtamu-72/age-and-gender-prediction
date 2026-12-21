@@ -1,4 +1,21 @@
-.venv
-__pycache__
-data
+# Dataset and virtual environments
+data/
+.venv/
+venv/
+.env
 dummy.py
+
+# Local runs, checkpoints and predictions
+/outputs/
+*.pt
+*.pth
+
+# Python, editors and OS metadata
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
