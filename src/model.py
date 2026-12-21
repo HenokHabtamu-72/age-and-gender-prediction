@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Optional
 
 import torch
@@ -86,3 +87,31 @@ class MultiTaskCNN(nn.Module):
         age = self.age_head(feats).squeeze(1)
         gender_logit = self.gender_head(feats).squeeze(1)
         return {'age': age, 'gender_logit': gender_logit, 'gender_prob': torch.sigmoid(gender_logit)}
+
+
+# The original baseline also estimated an age bracket. Only these four
+# parameters belonged to the retired head, which did not feed either output.
+_LEGACY_BUCKET_KEYS = {
+    'age_bucket_head.0.weight', 'age_bucket_head.0.bias',
+    'age_bucket_head.3.weight', 'age_bucket_head.3.bias',
+}
+
+
+def resolve_checkpoint_model_options(ckpt: dict) -> tuple[str, bool]:
+    variant = ckpt.get('variant', 'baseline')
+    if variant not in ALL_MODEL_VARIANTS:
+        raise ValueError(f'Unsupported checkpoint variant: {variant}')
+    return variant, variant == 'improved_with_se' or bool(ckpt.get('use_se', False))
+
+
+def load_model(checkpoint_path: Path, device: torch.device) -> tuple[MultiTaskCNN, dict]:
+    """Load current checkpoints and the original three-head baseline."""
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    variant, use_se = resolve_checkpoint_model_options(ckpt)
+    model = MultiTaskCNN(variant=variant, dropout=ckpt['dropout'], use_se=use_se).to(device)
+    weights = ckpt['model_state_dict']
+    if variant == 'baseline' and _LEGACY_BUCKET_KEYS.issubset(weights):
+        weights = {k: v for k, v in weights.items() if k not in _LEGACY_BUCKET_KEYS}
+    model.load_state_dict(weights, strict=True)
+    model.eval()
+    return model, ckpt
