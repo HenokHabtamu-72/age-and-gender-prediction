@@ -1,6 +1,4 @@
 import argparse
-from pathlib import Path
-from typing import Tuple
 
 import numpy as np
 import pandas as pd
@@ -11,39 +9,15 @@ from tqdm import tqdm
 try:
     from .config import AGE_MAX, AGE_MIN, DEFAULT_BATCH_SIZE, DEFAULT_NUM_WORKERS, PLOTS_DIR, RESULTS_DIR, resolve_project_path
     from .dataset import UTKFaceDataset
-    from .model import MultiTaskCNN
+    from .model import load_model, resolve_checkpoint_model_options
     from .plots import plot_age_scatter, plot_benchmark_bars, plot_confusion, plot_residual_hist, plot_residual_scatter, plot_roc_curve, plot_sample_predictions
     from .utils import classification_metrics, ensure_dir, flatten_metrics_for_csv, regression_metrics, save_dataframe, save_json
 except ImportError:
     from config import AGE_MAX, AGE_MIN, DEFAULT_BATCH_SIZE, DEFAULT_NUM_WORKERS, PLOTS_DIR, RESULTS_DIR, resolve_project_path
     from dataset import UTKFaceDataset
-    from model import MultiTaskCNN
+    from model import load_model, resolve_checkpoint_model_options
     from plots import plot_age_scatter, plot_benchmark_bars, plot_confusion, plot_residual_hist, plot_residual_scatter, plot_roc_curve, plot_sample_predictions
     from utils import classification_metrics, ensure_dir, flatten_metrics_for_csv, regression_metrics, save_dataframe, save_json
-
-
-
-def resolve_checkpoint_model_options(ckpt: dict) -> Tuple[str, bool]:
-    variant = ckpt.get('variant', 'baseline')
-    use_se = bool(ckpt.get('use_se', False))
-    if variant == 'improved_with_se':
-        return 'improved_with_se', True
-    if variant == 'improved':
-        return 'improved', use_se
-    if variant == 'baseline':
-        return 'baseline', use_se
-    raise ValueError(f'Unsupported checkpoint variant: {variant}')
-
-
-
-def load_model(checkpoint_path: Path, device: torch.device) -> tuple:
-    ckpt = torch.load(checkpoint_path, map_location=device)
-    variant, use_se = resolve_checkpoint_model_options(ckpt)
-    model = MultiTaskCNN(variant=variant, dropout=ckpt['dropout'], use_se=use_se).to(device)
-    model.load_state_dict(ckpt['model_state_dict'], strict=True)
-    model.eval()
-    return model, ckpt
-
 
 
 def main():

@@ -1,42 +1,16 @@
 import argparse
-from pathlib import Path
-from typing import Tuple
 
 import torch
 from PIL import Image
 
 try:
     from .config import AGE_MAX, AGE_MIN, resolve_project_path
-    from .model import MultiTaskCNN
+    from .model import load_model, resolve_checkpoint_model_options
     from .simple_transforms import SimpleImageTransform
 except ImportError:
     from config import AGE_MAX, AGE_MIN, resolve_project_path
-    from model import MultiTaskCNN
+    from model import load_model, resolve_checkpoint_model_options
     from simple_transforms import SimpleImageTransform
-
-
-
-def resolve_checkpoint_model_options(ckpt: dict) -> Tuple[str, bool]:
-    variant = ckpt.get('variant', 'baseline')
-    use_se = bool(ckpt.get('use_se', False))
-    if variant == 'improved_with_se':
-        return 'improved_with_se', True
-    if variant == 'improved':
-        return 'improved', use_se
-    if variant == 'baseline':
-        return 'baseline', use_se
-    raise ValueError(f'Unsupported checkpoint variant: {variant}')
-
-
-
-def load_model(checkpoint_path: Path, device: torch.device):
-    ckpt = torch.load(checkpoint_path, map_location=device)
-    variant, use_se = resolve_checkpoint_model_options(ckpt)
-    model = MultiTaskCNN(variant=variant, dropout=ckpt['dropout'], use_se=use_se).to(device)
-    model.load_state_dict(ckpt['model_state_dict'], strict=True)
-    model.eval()
-    return model, ckpt
-
 
 
 def main():
